@@ -4,8 +4,7 @@
     <option name="autoReloadType" value="SELECTIVE" />
   </component>
   <component name="ChangeListManager">
-    <list default="true" id="add4d2aa-08af-4594-81fd-1fefbd84e055" name="Changes" comment="create gitignore">
-      <change beforePath="$PROJECT_DIR$/.idea/misc.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/misc.xml" afterDir="false" />
+    <list default="true" id="add4d2aa-08af-4594-81fd-1fefbd84e055" name="Changes" comment="create and install requirements">
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
@@ -80,12 +79,21 @@
       <option name="project" value="LOCAL" />
       <updated>1754325832178</updated>
     </task>
-    <option name="localTasksCounter" value="3" />
+    <task id="LOCAL-00003" summary="create and install requirements">
+      <option name="closed" value="true" />
+      <created>1754327214953</created>
+      <option name="number" value="00003" />
+      <option name="presentableId" value="LOCAL-00003" />
+      <option name="project" value="LOCAL" />
+      <updated>1754327214954</updated>
+    </task>
+    <option name="localTasksCounter" value="4" />
     <servers />
   </component>
   <component name="VcsManagerConfiguration">
     <MESSAGE value="new prod" />
     <MESSAGE value="create gitignore" />
-    <option name="LAST_COMMIT_MESSAGE" value="create gitignore" />
+    <MESSAGE value="create and install requirements" />
+    <option name="LAST_COMMIT_MESSAGE" value="create and install requirements" />
   </component>
 </project>
