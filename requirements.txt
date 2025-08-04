@@ -1,0 +1,54 @@
+# Django и DRF
+Django
+djangorestframework
+django-cors-headers
+django-filter
+
+# База данных
+psycopg2-binary
+SQLAlchemy
+
+# Авторизация
+djangorestframework-simplejwt
+
+# Сериализация
+drf-spectacular
+
+# Асинхронность
+channels
+daphne
+
+# Утилиты
+python-decouple
+Pillow
+
+# Форматирование и линтинг
+black
+flake8
+mypy
+django-stubs
+djangorestframework-stubs
+
+# Тестирование
+pytest
+pytest-django
+pytest-cov
+factory-boy
+
+# Документация
+drf-yasg
+
+# Алгоритмы и оптимизация
+nltk
+scikit-learn
+numpy
+
+# Работа с файлами
+pandas
+openpyxl
+
+# Telegram интеграция
+python-telegram-bot
+
+# Шифрование
+cryptography

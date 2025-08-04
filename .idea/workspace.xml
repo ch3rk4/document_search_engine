@@ -4,7 +4,10 @@
     <option name="autoReloadType" value="SELECTIVE" />
   </component>
   <component name="ChangeListManager">
-    <list default="true" id="add4d2aa-08af-4594-81fd-1fefbd84e055" name="Changes" comment="new prod" />
+    <list default="true" id="add4d2aa-08af-4594-81fd-1fefbd84e055" name="Changes" comment="create gitignore">
+      <change beforePath="$PROJECT_DIR$/.idea/misc.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/misc.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
+    </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
     <option name="HIGHLIGHT_NON_ACTIVE_CHANGELIST" value="false" />
@@ -69,11 +72,20 @@
       <option name="project" value="LOCAL" />
       <updated>1754325335766</updated>
     </task>
-    <option name="localTasksCounter" value="2" />
+    <task id="LOCAL-00002" summary="create gitignore">
+      <option name="closed" value="true" />
+      <created>1754325832178</created>
+      <option name="number" value="00002" />
+      <option name="presentableId" value="LOCAL-00002" />
+      <option name="project" value="LOCAL" />
+      <updated>1754325832178</updated>
+    </task>
+    <option name="localTasksCounter" value="3" />
     <servers />
   </component>
   <component name="VcsManagerConfiguration">
     <MESSAGE value="new prod" />
-    <option name="LAST_COMMIT_MESSAGE" value="new prod" />
+    <MESSAGE value="create gitignore" />
+    <option name="LAST_COMMIT_MESSAGE" value="create gitignore" />
   </component>
 </project>
