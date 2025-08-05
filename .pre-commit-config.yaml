@@ -1,0 +1,129 @@
+# Pre-commit конфигурация для автоматической проверки кода
+repos:
+  # Общие проверки
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v4.5.0
+    hooks:
+      - id: trailing-whitespace
+        exclude: ^.*\.(md|rst)$
+      - id: end-of-file-fixer
+        exclude: ^.*\.(jpg|png|gif|bmp|jpeg|ico)$
+      - id: check-yaml
+        args: ['--unsafe']
+      - id: check-json
+      - id: check-xml
+      - id: check-toml
+      - id: check-added-large-files
+        args: ['--maxkb=1000']
+      - id: check-case-conflict
+      - id: check-merge-conflict
+      - id: detect-private-key
+      - id: debug-statements
+      - id: check-docstring-first
+      - id: name-tests-test
+        args: ['--pytest-test-first']
+
+  # Python код форматирование
+  - repo: https://github.com/psf/black
+    rev: 23.12.1
+    hooks:
+      - id: black
+        language_version: python3.11
+        args: ['--line-length=120']
+
+  # Сортировка импортов
+  - repo: https://github.com/pycqa/isort
+    rev: 5.13.2
+    hooks:
+      - id: isort
+        args: ['--profile', 'black', '--line-length', '120']
+
+  # Линтинг с flake8
+  - repo: https://github.com/pycqa/flake8
+    rev: 7.0.0
+    hooks:
+      - id: flake8
+        args: ['--max-line-length=120', '--extend-ignore=E203,W503']
+        additional_dependencies:
+          - flake8-django
+          - flake8-docstrings
+          - flake8-isort
+
+  # Проверка типов с mypy
+  - repo: https://github.com/pre-commit/mirrors-mypy
+    rev: v1.8.0
+    hooks:
+      - id: mypy
+        args: ['--ignore-missing-imports', '--check-untyped-defs']
+        additional_dependencies:
+          - django-stubs
+          - djangorestframework-stubs
+
+  # Проверка безопасности
+  - repo: https://github.com/pycqa/bandit
+    rev: 1.7.6
+    hooks:
+      - id: bandit
+        args: ['-r', 'src', '--skip', 'B101,B601']
+
+  # Проверка requirements
+  - repo: https://github.com/pycqa/pip-audit
+    rev: v2.6.3
+    hooks:
+      - id: pip-audit
+        args: ['--desc']
+
+  # Django specific
+  - repo: https://github.com/adamchainz/django-upgrade
+    rev: 1.15.0
+    hooks:
+      - id: django-upgrade
+        args: [--target-version, "5.0"]
+
+  # Проверка миграций
+  - repo: local
+    hooks:
+      - id: check-migrations
+        name: Check Django migrations
+        entry: python src/manage.py makemigrations --check --dry-run
+        language: system
+        types: [python]
+        pass_filenames: false
+
+  # Проверка на print() statements
+  - repo: local
+    hooks:
+      - id: no-print-statements
+        name: No print statements
+        entry: '(?<!def )print\('
+        language: pygrep
+        types: [python]
+        exclude: ^(src/manage.py|scripts/|tests/)
+
+  # Проверка на TODO комментарии
+  - repo: local
+    hooks:
+      - id: no-todos
+        name: No TODO comments
+        entry: '(TODO|FIXME|XXX)'
+        language: pygrep
+        types: [python]
+        exclude: ^(docs/|README.md)
+
+# Настройки
+default_language_version:
+  python: python3.11
+
+exclude: |
+  (?x)^(
+    .*migrations/.*|
+    .*\.min\.(js|css)|
+    .*\.svg|
+    \.git/.*|
+    \venv/.*|
+    build/.*|
+    dist/.*|
+    .*\.egg-info/.*
+  )$
+
+fail_fast: false
