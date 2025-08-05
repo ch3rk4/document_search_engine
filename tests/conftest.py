@@ -1,11 +1,13 @@
 """
 Конфигурация pytest и общие фикстуры для тестов.
 """
-import pytest
-from django.contrib.auth.models import User
-from rest_framework.test import APIClient
-from rest_framework_simplejwt.tokens import RefreshToken
 
+from django.contrib.auth.models import User
+
+from rest_framework.test import APIClient
+
+import pytest
+from rest_framework_simplejwt.tokens import RefreshToken
 from src.apps.documents.models import Document, DocumentCategory, DocumentTag
 
 
@@ -19,11 +21,7 @@ def api_client():
 def test_user(db):
     """Фикстура для создания тестового пользователя."""
     user = User.objects.create_user(
-        username='testuser',
-        email='test@example.com',
-        password='testpass123',
-        first_name='Test',
-        last_name='User'
+        username="testuser", email="test@example.com", password="testpass123", first_name="Test", last_name="User"
     )
     return user
 
@@ -31,11 +29,7 @@ def test_user(db):
 @pytest.fixture
 def admin_user(db):
     """Фикстура для создания администратора."""
-    user = User.objects.create_superuser(
-        username='admin',
-        email='admin@example.com',
-        password='adminpass123'
-    )
+    user = User.objects.create_superuser(username="admin", email="admin@example.com", password="adminpass123")
     return user
 
 
@@ -43,7 +37,7 @@ def admin_user(db):
 def authenticated_client(api_client, test_user):
     """Фикстура для аутентифицированного API клиента."""
     refresh = RefreshToken.for_user(test_user)
-    api_client.credentials(HTTP_AUTHORIZATION=f'Bearer {refresh.access_token}')
+    api_client.credentials(HTTP_AUTHORIZATION=f"Bearer {refresh.access_token}")
     api_client.user = test_user
     return api_client
 
@@ -52,7 +46,7 @@ def authenticated_client(api_client, test_user):
 def admin_client(api_client, admin_user):
     """Фикстура для аутентифицированного клиента администратора."""
     refresh = RefreshToken.for_user(admin_user)
-    api_client.credentials(HTTP_AUTHORIZATION=f'Bearer {refresh.access_token}')
+    api_client.credentials(HTTP_AUTHORIZATION=f"Bearer {refresh.access_token}")
     api_client.user = admin_user
     return api_client
 
@@ -60,34 +54,27 @@ def admin_client(api_client, admin_user):
 @pytest.fixture
 def test_category(db):
     """Фикстура для создания тестовой категории."""
-    return DocumentCategory.objects.create(
-        name='Test Category',
-        slug='test-category',
-        description='A test category'
-    )
+    return DocumentCategory.objects.create(name="Test Category", slug="test-category", description="A test category")
 
 
 @pytest.fixture
 def test_tag(db):
     """Фикстура для создания тестового тега."""
-    return DocumentTag.objects.create(
-        name='Test Tag',
-        slug='test-tag'
-    )
+    return DocumentTag.objects.create(name="Test Tag", slug="test-tag")
 
 
 @pytest.fixture
 def test_document(db, test_user, test_category):
     """Фикстура для создания тестового документа."""
     doc = Document.objects.create(
-        title='Test Document',
-        slug='test-document',
-        description='A test document',
-        content='This is the content of the test document.',
+        title="Test Document",
+        slug="test-document",
+        description="A test document",
+        content="This is the content of the test document.",
         document_type=Document.DocumentType.TEXT,
         status=Document.Status.PUBLISHED,
         author=test_user,
-        category=test_category
+        category=test_category,
     )
     return doc
 
@@ -96,13 +83,13 @@ def test_document(db, test_user, test_category):
 def draft_document(db, test_user):
     """Фикстура для создания черновика документа."""
     return Document.objects.create(
-        title='Draft Document',
-        slug='draft-document',
-        description='A draft document',
-        content='This is a draft.',
+        title="Draft Document",
+        slug="draft-document",
+        description="A draft document",
+        content="This is a draft.",
         document_type=Document.DocumentType.TEXT,
         status=Document.Status.DRAFT,
-        author=test_user
+        author=test_user,
     )
 
 
@@ -110,6 +97,7 @@ def draft_document(db, test_user):
 def sample_pdf_file():
     """Фикстура для создания тестового PDF файла."""
     from io import BytesIO
+
     from reportlab.pdfgen import canvas
 
     buffer = BytesIO()
@@ -132,21 +120,13 @@ def sample_text_file():
 
 
 # Настройки pytest
-pytest_plugins = ['pytest_django']
+pytest_plugins = ["pytest_django"]
 
 
 # Маркеры для тестов
 def pytest_configure(config):
     """Регистрация кастомных маркеров."""
-    config.addinivalue_line(
-        "markers", "unit: Unit tests"
-    )
-    config.addinivalue_line(
-        "markers", "integration: Integration tests"
-    )
-    config.addinivalue_line(
-        "markers", "slow: Slow running tests"
-    )
-    config.addinivalue_line(
-        "markers", "api: API endpoint tests"
-    )
+    config.addinivalue_line("markers", "unit: Unit tests")
+    config.addinivalue_line("markers", "integration: Integration tests")
+    config.addinivalue_line("markers", "slow: Slow running tests")
+    config.addinivalue_line("markers", "api: API endpoint tests")

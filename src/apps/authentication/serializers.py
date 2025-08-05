@@ -4,18 +4,21 @@
 Обрабатывают регистрацию, аутентификацию, управление профилями
 и токенами пользователей.
 """
+
 import re
-from typing import Dict, Any, Optional
+from typing import Any, Dict, Optional
 
 from django.contrib.auth import authenticate, password_validation
 from django.contrib.auth.models import User
 from django.db import transaction
+
 from rest_framework import serializers
 from rest_framework.exceptions import ValidationError
+
 from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
 from rest_framework_simplejwt.tokens import RefreshToken
 
-from .models import UserProfile, APIToken, LoginAttempt, PasswordResetToken
+from .models import APIToken, LoginAttempt, PasswordResetToken, UserProfile
 
 
 class UserProfileSerializer(serializers.ModelSerializer):
@@ -25,25 +28,42 @@ class UserProfileSerializer(serializers.ModelSerializer):
     Управляет дополнительной информацией о пользователе.
     """
 
-    username = serializers.CharField(source='user.username', read_only=True)
-    email = serializers.EmailField(source='user.email', read_only=True)
+    username = serializers.CharField(source="user.username", read_only=True)
+    email = serializers.EmailField(source="user.email", read_only=True)
     full_name = serializers.SerializerMethodField()
 
     class Meta:
         model = UserProfile
         fields = [
-            'id', 'username', 'email', 'full_name', 'bio', 'avatar',
-            'phone_number', 'two_factor_enabled', 'email_notifications',
-            'telegram_chat_id', 'is_public', 'show_email', 'last_activity',
-            'search_count', 'document_count', 'created_at', 'updated_at'
+            "id",
+            "username",
+            "email",
+            "full_name",
+            "bio",
+            "avatar",
+            "phone_number",
+            "two_factor_enabled",
+            "email_notifications",
+            "telegram_chat_id",
+            "is_public",
+            "show_email",
+            "last_activity",
+            "search_count",
+            "document_count",
+            "created_at",
+            "updated_at",
         ]
         read_only_fields = [
-            'id', 'username', 'email', 'last_activity',
-            'search_count', 'document_count', 'created_at', 'updated_at'
+            "id",
+            "username",
+            "email",
+            "last_activity",
+            "search_count",
+            "document_count",
+            "created_at",
+            "updated_at",
         ]
-        extra_kwargs = {
-            'two_factor_secret': {'write_only': True}
-        }
+        extra_kwargs = {"two_factor_secret": {"write_only": True}}
 
     def get_full_name(self, obj: UserProfile) -> str:
         """Получить полное имя пользователя."""
@@ -53,13 +73,11 @@ class UserProfileSerializer(serializers.ModelSerializer):
         """Валидация номера телефона."""
         if value:
             # Удаляем все нецифровые символы
-            digits = re.sub(r'\D', '', value)
+            digits = re.sub(r"\D", "", value)
 
             # Проверяем длину
             if len(digits) < 10 or len(digits) > 15:
-                raise ValidationError(
-                    "Номер телефона должен содержать от 10 до 15 цифр"
-                )
+                raise ValidationError("Номер телефона должен содержать от 10 до 15 цифр")
 
             # Форматируем для сохранения
             return f"+{digits}"
@@ -88,10 +106,17 @@ class UserSerializer(serializers.ModelSerializer):
     class Meta:
         model = User
         fields = [
-            'id', 'username', 'email', 'first_name', 'last_name',
-            'is_staff', 'is_active', 'date_joined', 'profile'
+            "id",
+            "username",
+            "email",
+            "first_name",
+            "last_name",
+            "is_staff",
+            "is_active",
+            "date_joined",
+            "profile",
         ]
-        read_only_fields = ['id', 'username', 'date_joined']
+        read_only_fields = ["id", "username", "date_joined"]
 
     def validate_email(self, value: str) -> str:
         """Валидация email."""
@@ -110,41 +135,30 @@ class UserRegistrationSerializer(serializers.ModelSerializer):
     """
 
     password = serializers.CharField(
-        write_only=True,
-        style={'input_type': 'password'},
-        help_text="Пароль должен содержать минимум 8 символов"
+        write_only=True, style={"input_type": "password"}, help_text="Пароль должен содержать минимум 8 символов"
     )
     password_confirm = serializers.CharField(
-        write_only=True,
-        style={'input_type': 'password'},
-        help_text="Подтверждение пароля"
+        write_only=True, style={"input_type": "password"}, help_text="Подтверждение пароля"
     )
 
     class Meta:
         model = User
-        fields = [
-            'username', 'email', 'password', 'password_confirm',
-            'first_name', 'last_name'
-        ]
+        fields = ["username", "email", "password", "password_confirm", "first_name", "last_name"]
         extra_kwargs = {
-            'email': {'required': True},
-            'first_name': {'required': False},
-            'last_name': {'required': False}
+            "email": {"required": True},
+            "first_name": {"required": False},
+            "last_name": {"required": False},
         }
 
     def validate_username(self, value: str) -> str:
         """Валидация имени пользователя."""
         # Проверяем формат
-        if not re.match(r'^[\w.@+-]+$', value):
-            raise ValidationError(
-                "Имя пользователя может содержать только буквы, цифры и символы @/./+/-/_"
-            )
+        if not re.match(r"^[\w.@+-]+$", value):
+            raise ValidationError("Имя пользователя может содержать только буквы, цифры и символы @/./+/-/_")
 
         # Проверяем длину
         if len(value) < 3:
-            raise ValidationError(
-                "Имя пользователя должно содержать минимум 3 символа"
-            )
+            raise ValidationError("Имя пользователя должно содержать минимум 3 символа")
 
         # Проверяем уникальность (case-insensitive)
         if User.objects.filter(username__iexact=value).exists():
@@ -170,12 +184,12 @@ class UserRegistrationSerializer(serializers.ModelSerializer):
 
     def validate(self, attrs: Dict[str, Any]) -> Dict[str, Any]:
         """Общая валидация."""
-        password = attrs.get('password')
-        password_confirm = attrs.pop('password_confirm', None)
+        password = attrs.get("password")
+        password_confirm = attrs.pop("password_confirm", None)
 
         # Проверяем совпадение паролей
         if password != password_confirm:
-            raise ValidationError({'password_confirm': 'Пароли не совпадают'})
+            raise ValidationError({"password_confirm": "Пароли не совпадают"})
 
         return attrs
 
@@ -184,11 +198,11 @@ class UserRegistrationSerializer(serializers.ModelSerializer):
         """Создание нового пользователя с профилем."""
         # Создаем пользователя
         user = User.objects.create_user(
-            username=validated_data['username'],
-            email=validated_data['email'],
-            password=validated_data['password'],
-            first_name=validated_data.get('first_name', ''),
-            last_name=validated_data.get('last_name', '')
+            username=validated_data["username"],
+            email=validated_data["email"],
+            password=validated_data["password"],
+            first_name=validated_data.get("first_name", ""),
+            last_name=validated_data.get("last_name", ""),
         )
 
         # Профиль создается автоматически через сигнал
@@ -205,12 +219,12 @@ class CustomTokenObtainPairSerializer(TokenObtainPairSerializer):
 
     def validate(self, attrs: Dict[str, Any]) -> Dict[str, Any]:
         """Валидация и аутентификация."""
-        username = attrs.get('username')
-        password = attrs.get('password')
+        username = attrs.get("username")
+        password = attrs.get("password")
 
-        request = self.context.get('request')
+        request = self.context.get("request")
         ip_address = self._get_client_ip(request)
-        user_agent = request.META.get('HTTP_USER_AGENT', '') if request else ''
+        user_agent = request.META.get("HTTP_USER_AGENT", "") if request else ""
 
         # Проверяем лимит попыток входа
         if not LoginAttempt.check_rate_limit(username, ip_address):
@@ -220,20 +234,13 @@ class CustomTokenObtainPairSerializer(TokenObtainPairSerializer):
                 ip_address=ip_address,
                 user_agent=user_agent,
                 success=False,
-                failure_reason='Превышен лимит попыток входа'
+                failure_reason="Превышен лимит попыток входа",
             )
 
-            raise ValidationError(
-                "Превышено количество попыток входа. "
-                "Пожалуйста, попробуйте позже."
-            )
+            raise ValidationError("Превышено количество попыток входа. " "Пожалуйста, попробуйте позже.")
 
         # Пытаемся аутентифицировать
-        user = authenticate(
-            request=request,
-            username=username,
-            password=password
-        )
+        user = authenticate(request=request, username=username, password=password)
 
         if not user:
             # Логируем неудачную попытку
@@ -242,12 +249,10 @@ class CustomTokenObtainPairSerializer(TokenObtainPairSerializer):
                 ip_address=ip_address,
                 user_agent=user_agent,
                 success=False,
-                failure_reason='Неверное имя пользователя или пароль'
+                failure_reason="Неверное имя пользователя или пароль",
             )
 
-            raise ValidationError(
-                "Неверное имя пользователя или пароль"
-            )
+            raise ValidationError("Неверное имя пользователя или пароль")
 
         if not user.is_active:
             # Логируем попытку входа в неактивный аккаунт
@@ -256,34 +261,29 @@ class CustomTokenObtainPairSerializer(TokenObtainPairSerializer):
                 ip_address=ip_address,
                 user_agent=user_agent,
                 success=False,
-                failure_reason='Аккаунт деактивирован'
+                failure_reason="Аккаунт деактивирован",
             )
 
             raise ValidationError("Аккаунт деактивирован")
 
         # Проверяем двухфакторную аутентификацию
-        if hasattr(user, 'profile') and user.profile.two_factor_enabled:
+        if hasattr(user, "profile") and user.profile.two_factor_enabled:
             # Здесь должна быть проверка OTP кода
             # Для упрощения пропускаем
             pass
 
         # Логируем успешную попытку
-        LoginAttempt.create_attempt(
-            username=username,
-            ip_address=ip_address,
-            user_agent=user_agent,
-            success=True
-        )
+        LoginAttempt.create_attempt(username=username, ip_address=ip_address, user_agent=user_agent, success=True)
 
         # Обновляем последнюю активность
-        if hasattr(user, 'profile'):
+        if hasattr(user, "profile"):
             user.profile.update_last_activity()
 
         # Получаем токены
         data = super().validate(attrs)
 
         # Добавляем дополнительную информацию
-        data['user'] = UserSerializer(user).data
+        data["user"] = UserSerializer(user).data
 
         return data
 
@@ -291,13 +291,13 @@ class CustomTokenObtainPairSerializer(TokenObtainPairSerializer):
     def _get_client_ip(request) -> str:
         """Получить IP адрес клиента."""
         if not request:
-            return '127.0.0.1'
+            return "127.0.0.1"
 
-        x_forwarded_for = request.META.get('HTTP_X_FORWARDED_FOR')
+        x_forwarded_for = request.META.get("HTTP_X_FORWARDED_FOR")
         if x_forwarded_for:
-            ip = x_forwarded_for.split(',')[0]
+            ip = x_forwarded_for.split(",")[0]
         else:
-            ip = request.META.get('REMOTE_ADDR', '127.0.0.1')
+            ip = request.META.get("REMOTE_ADDR", "127.0.0.1")
 
         return ip
 
@@ -307,8 +307,8 @@ class CustomTokenObtainPairSerializer(TokenObtainPairSerializer):
         token = super().get_token(user)
 
         # Добавляем custom claims
-        token['email'] = user.email
-        token['is_staff'] = user.is_staff
+        token["email"] = user.email
+        token["is_staff"] = user.is_staff
 
         return token
 
@@ -318,22 +318,13 @@ class ChangePasswordSerializer(serializers.Serializer):
     Сериализатор для смены пароля.
     """
 
-    old_password = serializers.CharField(
-        write_only=True,
-        style={'input_type': 'password'}
-    )
-    new_password = serializers.CharField(
-        write_only=True,
-        style={'input_type': 'password'}
-    )
-    new_password_confirm = serializers.CharField(
-        write_only=True,
-        style={'input_type': 'password'}
-    )
+    old_password = serializers.CharField(write_only=True, style={"input_type": "password"})
+    new_password = serializers.CharField(write_only=True, style={"input_type": "password"})
+    new_password_confirm = serializers.CharField(write_only=True, style={"input_type": "password"})
 
     def validate_old_password(self, value: str) -> str:
         """Проверка текущего пароля."""
-        user = self.context['request'].user
+        user = self.context["request"].user
 
         if not user.check_password(value):
             raise ValidationError("Неверный текущий пароль")
@@ -342,7 +333,7 @@ class ChangePasswordSerializer(serializers.Serializer):
 
     def validate_new_password(self, value: str) -> str:
         """Валидация нового пароля."""
-        user = self.context['request'].user
+        user = self.context["request"].user
 
         # Проверяем, что новый пароль отличается от старого
         if user.check_password(value):
@@ -355,20 +346,18 @@ class ChangePasswordSerializer(serializers.Serializer):
 
     def validate(self, attrs: Dict[str, Any]) -> Dict[str, Any]:
         """Общая валидация."""
-        new_password = attrs.get('new_password')
-        new_password_confirm = attrs.get('new_password_confirm')
+        new_password = attrs.get("new_password")
+        new_password_confirm = attrs.get("new_password_confirm")
 
         if new_password != new_password_confirm:
-            raise ValidationError({
-                'new_password_confirm': 'Пароли не совпадают'
-            })
+            raise ValidationError({"new_password_confirm": "Пароли не совпадают"})
 
         return attrs
 
     def save(self) -> User:
         """Сохранение нового пароля."""
-        user = self.context['request'].user
-        user.set_password(self.validated_data['new_password'])
+        user = self.context["request"].user
+        user.set_password(self.validated_data["new_password"])
         user.save()
 
         return user
@@ -394,7 +383,7 @@ class PasswordResetRequestSerializer(serializers.Serializer):
 
     def save(self) -> Optional[PasswordResetToken]:
         """Создание токена сброса пароля."""
-        email = self.validated_data['email']
+        email = self.validated_data["email"]
 
         try:
             user = User.objects.get(email=email, is_active=True)
@@ -403,20 +392,14 @@ class PasswordResetRequestSerializer(serializers.Serializer):
             return None
 
         # Получаем IP адрес
-        request = self.context.get('request')
+        request = self.context.get("request")
         ip_address = self._get_client_ip(request)
 
         # Деактивируем старые токены
-        PasswordResetToken.objects.filter(
-            user=user,
-            is_used=False
-        ).update(is_used=True)
+        PasswordResetToken.objects.filter(user=user, is_used=False).update(is_used=True)
 
         # Создаем новый токен
-        token = PasswordResetToken.objects.create(
-            user=user,
-            ip_address=ip_address
-        )
+        token = PasswordResetToken.objects.create(user=user, ip_address=ip_address)
 
         # Здесь должна быть отправка email
         # self._send_reset_email(user, token)
@@ -427,13 +410,13 @@ class PasswordResetRequestSerializer(serializers.Serializer):
     def _get_client_ip(request) -> str:
         """Получить IP адрес клиента."""
         if not request:
-            return '127.0.0.1'
+            return "127.0.0.1"
 
-        x_forwarded_for = request.META.get('HTTP_X_FORWARDED_FOR')
+        x_forwarded_for = request.META.get("HTTP_X_FORWARDED_FOR")
         if x_forwarded_for:
-            ip = x_forwarded_for.split(',')[0]
+            ip = x_forwarded_for.split(",")[0]
         else:
-            ip = request.META.get('REMOTE_ADDR', '127.0.0.1')
+            ip = request.META.get("REMOTE_ADDR", "127.0.0.1")
 
         return ip
 
@@ -444,14 +427,8 @@ class PasswordResetConfirmSerializer(serializers.Serializer):
     """
 
     token = serializers.CharField()
-    new_password = serializers.CharField(
-        write_only=True,
-        style={'input_type': 'password'}
-    )
-    new_password_confirm = serializers.CharField(
-        write_only=True,
-        style={'input_type': 'password'}
-    )
+    new_password = serializers.CharField(write_only=True, style={"input_type": "password"})
+    new_password_confirm = serializers.CharField(write_only=True, style={"input_type": "password"})
 
     def validate_token(self, value: str) -> PasswordResetToken:
         """Проверка токена."""
@@ -473,20 +450,18 @@ class PasswordResetConfirmSerializer(serializers.Serializer):
 
     def validate(self, attrs: Dict[str, Any]) -> Dict[str, Any]:
         """Общая валидация."""
-        new_password = attrs.get('new_password')
-        new_password_confirm = attrs.get('new_password_confirm')
+        new_password = attrs.get("new_password")
+        new_password_confirm = attrs.get("new_password_confirm")
 
         if new_password != new_password_confirm:
-            raise ValidationError({
-                'new_password_confirm': 'Пароли не совпадают'
-            })
+            raise ValidationError({"new_password_confirm": "Пароли не совпадают"})
 
         return attrs
 
     def save(self) -> User:
         """Сброс пароля."""
-        token = self.validated_data['token']
-        new_password = self.validated_data['new_password']
+        token = self.validated_data["token"]
+        new_password = self.validated_data["new_password"]
 
         # Устанавливаем новый пароль
         user = token.user
@@ -512,11 +487,18 @@ class APITokenSerializer(serializers.ModelSerializer):
     class Meta:
         model = APIToken
         fields = [
-            'id', 'name', 'key', 'scopes', 'is_active',
-            'expires_at', 'last_used', 'allowed_ips',
-            'is_valid', 'created_at'
+            "id",
+            "name",
+            "key",
+            "scopes",
+            "is_active",
+            "expires_at",
+            "last_used",
+            "allowed_ips",
+            "is_valid",
+            "created_at",
         ]
-        read_only_fields = ['id', 'key', 'last_used', 'created_at']
+        read_only_fields = ["id", "key", "last_used", "created_at"]
 
     def get_is_valid(self, obj: APIToken) -> bool:
         """Проверить валидность токена."""
@@ -532,19 +514,17 @@ class APITokenSerializer(serializers.ModelSerializer):
     def validate_scopes(self, value: list) -> list:
         """Валидация областей доступа."""
         allowed_scopes = [
-            'read:documents',
-            'write:documents',
-            'delete:documents',
-            'read:profile',
-            'write:profile',
-            '*'  # Полный доступ
+            "read:documents",
+            "write:documents",
+            "delete:documents",
+            "read:profile",
+            "write:profile",
+            "*",  # Полный доступ
         ]
 
         invalid_scopes = set(value) - set(allowed_scopes)
         if invalid_scopes:
-            raise ValidationError(
-                f"Недопустимые области доступа: {', '.join(invalid_scopes)}"
-            )
+            raise ValidationError(f"Недопустимые области доступа: {', '.join(invalid_scopes)}")
 
         return value
 
@@ -562,7 +542,7 @@ class APITokenSerializer(serializers.ModelSerializer):
 
     def create(self, validated_data: Dict[str, Any]) -> APIToken:
         """Создание токена для текущего пользователя."""
-        validated_data['user'] = self.context['request'].user
+        validated_data["user"] = self.context["request"].user
         return super().create(validated_data)
 
 
@@ -572,29 +552,24 @@ class TwoFactorSetupSerializer(serializers.Serializer):
     """
 
     enable = serializers.BooleanField()
-    token = serializers.CharField(
-        required=False,
-        help_text="OTP токен для проверки"
-    )
+    token = serializers.CharField(required=False, help_text="OTP токен для проверки")
 
     def validate(self, attrs: Dict[str, Any]) -> Dict[str, Any]:
         """Валидация настройки 2FA."""
-        enable = attrs.get('enable')
-        token = attrs.get('token')
+        enable = attrs.get("enable")
+        token = attrs.get("token")
 
         if enable and not token:
-            raise ValidationError({
-                'token': 'Токен обязателен при включении 2FA'
-            })
+            raise ValidationError({"token": "Токен обязателен при включении 2FA"})
 
         return attrs
 
     def save(self) -> UserProfile:
         """Сохранение настроек 2FA."""
-        user = self.context['request'].user
+        user = self.context["request"].user
         profile = user.profile
 
-        enable = self.validated_data['enable']
+        enable = self.validated_data["enable"]
 
         if enable:
             # Генерируем секрет если его нет
@@ -602,14 +577,14 @@ class TwoFactorSetupSerializer(serializers.Serializer):
                 profile.generate_two_factor_secret()
 
             # Проверяем токен
-            token = self.validated_data['token']
+            token = self.validated_data["token"]
             if not profile.verify_two_factor_token(token):
                 raise ValidationError("Неверный токен")
 
             profile.two_factor_enabled = True
         else:
             profile.two_factor_enabled = False
-            profile.two_factor_secret = ''
+            profile.two_factor_secret = ""
 
         profile.save()
         return profile
@@ -623,8 +598,14 @@ class LoginAttemptSerializer(serializers.ModelSerializer):
     class Meta:
         model = LoginAttempt
         fields = [
-            'id', 'username', 'ip_address', 'user_agent',
-            'attempt_type', 'failure_reason', 'location',
-            'is_suspicious', 'created_at'
+            "id",
+            "username",
+            "ip_address",
+            "user_agent",
+            "attempt_type",
+            "failure_reason",
+            "location",
+            "is_suspicious",
+            "created_at",
         ]
         read_only_fields = fields

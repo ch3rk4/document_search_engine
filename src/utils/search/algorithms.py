@@ -4,43 +4,84 @@
 Этот модуль содержит различные алгоритмы и стратегии поиска,
 оптимизированные для работы с документами на русском и английском языках.
 """
+
+import math
 import re
 from collections import Counter
-from typing import List, Dict, Tuple, Any
 from functools import lru_cache
-import math
+from typing import Any, Dict, List, Tuple
+
+from django.contrib.postgres.search import SearchHeadline, SearchQuery, SearchRank, SearchVector, TrigramSimilarity
+from django.db.models import F, QuerySet
 
 import nltk
 from nltk.corpus import stopwords
 from nltk.stem.snowball import SnowballStemmer
-from django.contrib.postgres.search import (
-    SearchVector, SearchQuery, SearchRank, SearchHeadline, TrigramSimilarity
-)
-from django.db.models import F, QuerySet
 
 # Инициализация NLTK компонентов
 try:
     # Загружаем необходимые данные NLTK
-    nltk.download('stopwords', quiet=True)
-    nltk.download('punkt', quiet=True)
-    nltk.download('wordnet', quiet=True)
+    nltk.download("stopwords", quiet=True)
+    nltk.download("punkt", quiet=True)
+    nltk.download("wordnet", quiet=True)
 except:
     pass
 
 # Создаем стеммеры для русского и английского языков
-RUSSIAN_STEMMER = SnowballStemmer('russian')
-ENGLISH_STEMMER = SnowballStemmer('english')
+RUSSIAN_STEMMER = SnowballStemmer("russian")
+ENGLISH_STEMMER = SnowballStemmer("english")
 
 # Стоп-слова для фильтрации
-RUSSIAN_STOPWORDS = set(stopwords.words('russian')) if 'russian' in stopwords.fileids() else set()
-ENGLISH_STOPWORDS = set(stopwords.words('english')) if 'english' in stopwords.fileids() else set()
+RUSSIAN_STOPWORDS = set(stopwords.words("russian")) if "russian" in stopwords.fileids() else set()
+ENGLISH_STOPWORDS = set(stopwords.words("english")) if "english" in stopwords.fileids() else set()
 
 # Дополнительные русские стоп-слова
 CUSTOM_RUSSIAN_STOPWORDS = {
-    'это', 'как', 'так', 'и', 'в', 'над', 'к', 'до', 'не', 'на', 'но', 'за',
-    'то', 'с', 'ли', 'а', 'во', 'от', 'со', 'для', 'о', 'же', 'ну', 'вы',
-    'бы', 'что', 'кто', 'он', 'она', 'оно', 'они', 'мы', 'ты', 'я', 'его',
-    'её', 'их', 'нас', 'вас', 'кого', 'кому', 'кем', 'чего', 'чему', 'чем'
+    "это",
+    "как",
+    "так",
+    "и",
+    "в",
+    "над",
+    "к",
+    "до",
+    "не",
+    "на",
+    "но",
+    "за",
+    "то",
+    "с",
+    "ли",
+    "а",
+    "во",
+    "от",
+    "со",
+    "для",
+    "о",
+    "же",
+    "ну",
+    "вы",
+    "бы",
+    "что",
+    "кто",
+    "он",
+    "она",
+    "оно",
+    "они",
+    "мы",
+    "ты",
+    "я",
+    "его",
+    "её",
+    "их",
+    "нас",
+    "вас",
+    "кого",
+    "кому",
+    "кем",
+    "чего",
+    "чему",
+    "чем",
 }
 
 ALL_STOPWORDS = RUSSIAN_STOPWORDS | ENGLISH_STOPWORDS | CUSTOM_RUSSIAN_STOPWORDS
@@ -66,10 +107,10 @@ class TextProcessor:
         text = text.lower()
 
         # Заменяем переносы строк на пробелы
-        text = text.replace('\n', ' ').replace('\r', ' ')
+        text = text.replace("\n", " ").replace("\r", " ")
 
         # Удаляем множественные пробелы
-        text = ' '.join(text.split())
+        text = " ".join(text.split())
 
         return text
 
@@ -82,8 +123,8 @@ class TextProcessor:
         """
         # Удаляем знаки препинания, оставляя только буквы, цифры и пробелы
         # Сохраняем дефисы внутри слов (например, "интернет-магазин")
-        text = re.sub(r'[^\w\s\-]', ' ', text)
-        text = re.sub(r'(?<!\w)-|-(?!\w)', ' ', text)  # Удаляем отдельные дефисы
+        text = re.sub(r"[^\w\s\-]", " ", text)
+        text = re.sub(r"(?<!\w)-|-(?!\w)", " ", text)  # Удаляем отдельные дефисы
 
         # Разбиваем на слова
         tokens = text.split()
@@ -104,14 +145,13 @@ class TextProcessor:
         """
         # Простая эвристика для определения языка
         # Если слово содержит кириллицу - используем русский стеммер
-        if re.search(r'[а-яА-Я]', word):
+        if re.search(r"[а-яА-Я]", word):
             return RUSSIAN_STEMMER.stem(word)
         else:
             return ENGLISH_STEMMER.stem(word)
 
     @classmethod
-    def process_query(cls, query: str, use_stemming: bool = True,
-                      remove_stopwords: bool = True) -> Dict[str, Any]:
+    def process_query(cls, query: str, use_stemming: bool = True, remove_stopwords: bool = True) -> Dict[str, Any]:
         """
         Полная обработка поискового запроса.
 
@@ -136,14 +176,14 @@ class TextProcessor:
 
         # Создаем различные представления для поиска
         return {
-            'original': query,
-            'normalized': normalized,
-            'tokens': tokens,
-            'stemmed_tokens': stemmed_tokens,
-            'tokens_set': set(tokens),
-            'stemmed_set': set(stemmed_tokens),
-            'bigrams': cls._generate_ngrams(tokens, 2),
-            'trigrams': cls._generate_ngrams(tokens, 3)
+            "original": query,
+            "normalized": normalized,
+            "tokens": tokens,
+            "stemmed_tokens": stemmed_tokens,
+            "tokens_set": set(tokens),
+            "stemmed_set": set(stemmed_tokens),
+            "bigrams": cls._generate_ngrams(tokens, 2),
+            "trigrams": cls._generate_ngrams(tokens, 3),
         }
 
     @staticmethod
@@ -154,7 +194,7 @@ class TextProcessor:
 
         ngrams = []
         for i in range(len(tokens) - n + 1):
-            ngram = ' '.join(tokens[i:i + n])
+            ngram = " ".join(tokens[i : i + n])
             ngrams.append(ngram)
 
         return ngrams
@@ -178,8 +218,7 @@ class SearchAlgorithm:
         self.queryset = queryset
         self.text_processor = TextProcessor()
 
-    def search(self, query: str, algorithm: str = 'combined',
-               limit: int = 100, **kwargs) -> QuerySet:
+    def search(self, query: str, algorithm: str = "combined", limit: int = 100, **kwargs) -> QuerySet:
         """
         Выполняет поиск с использованием указанного алгоритма.
 
@@ -196,19 +235,18 @@ class SearchAlgorithm:
         processed_query = self.text_processor.process_query(query)
 
         # Выбираем алгоритм
-        if algorithm == 'postgres':
+        if algorithm == "postgres":
             return self._postgres_search(processed_query, limit, **kwargs)
-        elif algorithm == 'trigram':
+        elif algorithm == "trigram":
             return self._trigram_search(processed_query, limit, **kwargs)
-        elif algorithm == 'bm25':
+        elif algorithm == "bm25":
             return self._bm25_search(processed_query, limit, **kwargs)
-        elif algorithm == 'combined':
+        elif algorithm == "combined":
             return self._combined_search(processed_query, limit, **kwargs)
         else:
             raise ValueError(f"Неизвестный алгоритм поиска: {algorithm}")
 
-    def _postgres_search(self, processed_query: Dict[str, Any],
-                         limit: int, **kwargs) -> QuerySet:
+    def _postgres_search(self, processed_query: Dict[str, Any], limit: int, **kwargs) -> QuerySet:
         """
         Поиск с использованием встроенного полнотекстового поиска PostgreSQL.
 
@@ -218,77 +256,77 @@ class SearchAlgorithm:
         # Создаем поисковый запрос
         # Используем stemmed токены для лучшего покрытия
         search_query = SearchQuery(
-            ' | '.join(processed_query['stemmed_tokens']),
-            config='russian',
-            search_type='raw'  # Используем raw для OR запросов
+            " | ".join(processed_query["stemmed_tokens"]),
+            config="russian",
+            search_type="raw",  # Используем raw для OR запросов
         )
 
         # Создаем поисковый вектор с весами
         # A - заголовок (наивысший приоритет)
         # B - описание (средний приоритет)
         # C - контент (низкий приоритет)
-        search_vector = SearchVector(
-            'title', weight='A', config='russian'
-        ) + SearchVector(
-            'description', weight='B', config='russian'
-        ) + SearchVector(
-            'content', weight='C', config='russian'
+        search_vector = (
+            SearchVector("title", weight="A", config="russian")
+            + SearchVector("description", weight="B", config="russian")
+            + SearchVector("content", weight="C", config="russian")
         )
 
         # Выполняем поиск с ранжированием
-        results = self.queryset.annotate(
-            search=search_vector,
-            rank=SearchRank(search_vector, search_query, cover_density=True)
-        ).filter(
-            search=search_query
-        ).order_by('-rank', '-search_rank')
+        results = (
+            self.queryset.annotate(
+                search=search_vector, rank=SearchRank(search_vector, search_query, cover_density=True)
+            )
+            .filter(search=search_query)
+            .order_by("-rank", "-search_rank")
+        )
 
         # Добавляем подсветку найденных фрагментов
         results = results.annotate(
             headline=SearchHeadline(
-                'content',
+                "content",
                 search_query,
-                config='russian',
-                start_sel='<mark>',
-                stop_sel='</mark>',
+                config="russian",
+                start_sel="<mark>",
+                stop_sel="</mark>",
                 max_words=50,
-                min_words=20
+                min_words=20,
             )
         )
 
         return results[:limit]
 
-    def _trigram_search(self, processed_query: Dict[str, Any],
-                        limit: int, **kwargs) -> QuerySet:
+    def _trigram_search(self, processed_query: Dict[str, Any], limit: int, **kwargs) -> QuerySet:
         """
         Поиск с использованием триграммного сходства.
 
         Эффективен для поиска с опечатками и неточными совпадениями.
         """
-        query_text = processed_query['normalized']
+        query_text = processed_query["normalized"]
 
         # Минимальный порог сходства
-        min_similarity = kwargs.get('min_similarity', 0.3)
+        min_similarity = kwargs.get("min_similarity", 0.3)
 
         # Используем триграммное сходство для разных полей
-        results = self.queryset.annotate(
-            title_similarity=TrigramSimilarity('title', query_text),
-            description_similarity=TrigramSimilarity('description', query_text),
-            content_similarity=TrigramSimilarity('content', query_text),
-            # Комбинированная оценка с весами
-            total_similarity=(
-                                     F('title_similarity') * 3 +  # Заголовок важнее
-                                     F('description_similarity') * 2 +
-                                     F('content_similarity')
-                             ) / 6  # Нормализуем
-        ).filter(
-            total_similarity__gt=min_similarity
-        ).order_by('-total_similarity', '-search_rank')
+        results = (
+            self.queryset.annotate(
+                title_similarity=TrigramSimilarity("title", query_text),
+                description_similarity=TrigramSimilarity("description", query_text),
+                content_similarity=TrigramSimilarity("content", query_text),
+                # Комбинированная оценка с весами
+                total_similarity=(
+                    F("title_similarity") * 3  # Заголовок важнее
+                    + F("description_similarity") * 2
+                    + F("content_similarity")
+                )
+                / 6,  # Нормализуем
+            )
+            .filter(total_similarity__gt=min_similarity)
+            .order_by("-total_similarity", "-search_rank")
+        )
 
         return results[:limit]
 
-    def _bm25_search(self, processed_query: Dict[str, Any],
-                     limit: int, **kwargs) -> QuerySet:
+    def _bm25_search(self, processed_query: Dict[str, Any], limit: int, **kwargs) -> QuerySet:
         """
         Реализация алгоритма BM25 (Best Matching 25).
 
@@ -296,25 +334,24 @@ class SearchAlgorithm:
         в информационном поиске.
         """
         # Параметры BM25
-        k1 = kwargs.get('k1', 1.2)  # Насыщение частоты термина
-        b = kwargs.get('b', 0.75)  # Нормализация длины документа
+        k1 = kwargs.get("k1", 1.2)  # Насыщение частоты термина
+        b = kwargs.get("b", 0.75)  # Нормализация длины документа
 
         # Получаем все документы для расчета статистики
         # В реальном приложении это должно быть предвычислено
-        documents = list(self.queryset.values('id', 'title', 'content'))
+        documents = list(self.queryset.values("id", "title", "content"))
 
         if not documents:
             return self.queryset.none()
 
         # Вычисляем IDF (Inverse Document Frequency) для каждого термина
-        query_terms = processed_query['stemmed_tokens']
+        query_terms = processed_query["stemmed_tokens"]
         term_idf = self._calculate_idf(documents, query_terms)
 
         # Вычисляем среднюю длину документа
-        avg_doc_length = sum(
-            len(doc['title'].split()) + len(doc['content'].split())
-            for doc in documents
-        ) / len(documents)
+        avg_doc_length = sum(len(doc["title"].split()) + len(doc["content"].split()) for doc in documents) / len(
+            documents
+        )
 
         # Вычисляем BM25 оценку для каждого документа
         doc_scores = []
@@ -324,10 +361,7 @@ class SearchAlgorithm:
             doc_length = len(doc_terms)
 
             # Считаем частоты терминов в документе
-            term_freq = Counter(
-                self.text_processor.stem_word(term)
-                for term in doc_terms
-            )
+            term_freq = Counter(self.text_processor.stem_word(term) for term in doc_terms)
 
             # Вычисляем BM25 оценку
             score = 0.0
@@ -341,7 +375,7 @@ class SearchAlgorithm:
                     denominator = tf + k1 * (1 - b + b * doc_length / avg_doc_length)
                     score += idf * (numerator / denominator)
 
-            doc_scores.append((doc['id'], score))
+            doc_scores.append((doc["id"], score))
 
         # Сортируем по оценке
         doc_scores.sort(key=lambda x: x[1], reverse=True)
@@ -352,14 +386,10 @@ class SearchAlgorithm:
         # Возвращаем отсортированный QuerySet
         # Сохраняем порядок с помощью Case/When
         from django.db.models import Case, When
-        preserved = Case(*[
-            When(pk=pk, then=pos)
-            for pos, pk in enumerate(sorted_ids)
-        ])
 
-        return self.queryset.filter(
-            id__in=sorted_ids
-        ).order_by(preserved)
+        preserved = Case(*[When(pk=pk, then=pos) for pos, pk in enumerate(sorted_ids)])
+
+        return self.queryset.filter(id__in=sorted_ids).order_by(preserved)
 
     def _calculate_idf(self, documents: List[Dict], terms: List[str]) -> Dict[str, float]:
         """
@@ -374,10 +404,7 @@ class SearchAlgorithm:
         # Считаем в скольких документах встречается каждый термин
         for doc in documents:
             doc_text = f"{doc['title']} {doc['content']}".lower()
-            doc_terms = set(
-                self.text_processor.stem_word(term)
-                for term in self.text_processor.tokenize(doc_text)
-            )
+            doc_terms = set(self.text_processor.stem_word(term) for term in self.text_processor.tokenize(doc_text))
 
             for term in terms:
                 if term in doc_terms:
@@ -394,8 +421,7 @@ class SearchAlgorithm:
 
         return idf
 
-    def _combined_search(self, processed_query: Dict[str, Any],
-                         limit: int, **kwargs) -> QuerySet:
+    def _combined_search(self, processed_query: Dict[str, Any], limit: int, **kwargs) -> QuerySet:
         """
         Комбинированный поиск, объединяющий несколько алгоритмов.
 
@@ -404,8 +430,7 @@ class SearchAlgorithm:
         """
         # Сначала пробуем точный полнотекстовый поиск
         postgres_results = self._postgres_search(
-            processed_query,
-            limit=limit * 2  # Берем больше для последующей фильтрации
+            processed_query, limit=limit * 2  # Берем больше для последующей фильтрации
         )
 
         # Если нашли достаточно результатов с хорошим рангом, возвращаем их
@@ -415,11 +440,7 @@ class SearchAlgorithm:
                 return high_rank_results[:limit]
 
         # Если точных результатов мало, добавляем нечеткий поиск
-        trigram_results = self._trigram_search(
-            processed_query,
-            limit=limit,
-            min_similarity=0.2
-        )
+        trigram_results = self._trigram_search(processed_query, limit=limit, min_similarity=0.2)
 
         # Объединяем результаты
         # Используем Union для объединения QuerySet'ов
@@ -452,14 +473,10 @@ class SearchAlgorithm:
 
         # Возвращаем отсортированный QuerySet
         from django.db.models import Case, When
-        preserved = Case(*[
-            When(pk=pk, then=pos)
-            for pos, pk in enumerate(sorted_ids)
-        ])
 
-        return self.queryset.filter(
-            id__in=sorted_ids
-        ).order_by(preserved)
+        preserved = Case(*[When(pk=pk, then=pos) for pos, pk in enumerate(sorted_ids)])
+
+        return self.queryset.filter(id__in=sorted_ids).order_by(preserved)
 
     def suggest_corrections(self, query: str, max_suggestions: int = 5) -> List[str]:
         """
@@ -519,32 +536,25 @@ class SearchOptimizer:
 
         Возвращает рекомендации по оптимизации.
         """
-        analysis = {
-            'query': query,
-            'execution_time': execution_time,
-            'recommendations': []
-        }
+        analysis = {"query": query, "execution_time": execution_time, "recommendations": []}
 
         # Анализируем время выполнения
         if execution_time > 1.0:
-            analysis['recommendations'].append(
-                'Время выполнения превышает 1 секунду. '
-                'Рекомендуется использовать кеширование.'
+            analysis["recommendations"].append(
+                "Время выполнения превышает 1 секунду. " "Рекомендуется использовать кеширование."
             )
 
         # Анализируем сложность запроса
         tokens = query.split()
         if len(tokens) > 5:
-            analysis['recommendations'].append(
-                'Запрос содержит много слов. '
-                'Рекомендуется ограничить количество поисковых терминов.'
+            analysis["recommendations"].append(
+                "Запрос содержит много слов. " "Рекомендуется ограничить количество поисковых терминов."
             )
 
         # Проверяем наличие специальных символов
-        if re.search(r'[^\w\s]', query):
-            analysis['recommendations'].append(
-                'Запрос содержит специальные символы. '
-                'Рекомендуется предварительная нормализация.'
+        if re.search(r"[^\w\s]", query):
+            analysis["recommendations"].append(
+                "Запрос содержит специальные символы. " "Рекомендуется предварительная нормализация."
             )
 
         return analysis
@@ -555,24 +565,23 @@ class SearchOptimizer:
         Предлагает оптимальную конфигурацию индексов
         на основе статистики документов.
         """
-        recommendations = {
-            'indexes': [],
-            'settings': {}
-        }
+        recommendations = {"indexes": [], "settings": {}}
 
         # Анализируем размер коллекции
-        doc_count = document_stats.get('total_documents', 0)
-        avg_doc_size = document_stats.get('avg_document_size', 0)
+        doc_count = document_stats.get("total_documents", 0)
+        avg_doc_size = document_stats.get("avg_document_size", 0)
 
         if doc_count > 10000:
-            recommendations['indexes'].append({
-                'type': 'GIN',
-                'fields': ['search_vector'],
-                'reason': 'Большое количество документов требует GIN индекс'
-            })
+            recommendations["indexes"].append(
+                {
+                    "type": "GIN",
+                    "fields": ["search_vector"],
+                    "reason": "Большое количество документов требует GIN индекс",
+                }
+            )
 
         if avg_doc_size > 5000:
-            recommendations['settings']['work_mem'] = '256MB'
-            recommendations['settings']['maintenance_work_mem'] = '512MB'
+            recommendations["settings"]["work_mem"] = "256MB"
+            recommendations["settings"]["maintenance_work_mem"] = "512MB"
 
         return recommendations

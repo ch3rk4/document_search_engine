@@ -4,12 +4,13 @@
 В данном примере представлены заглушки задач.
 В реальном проекте здесь были бы настоящие Celery задачи.
 """
-import logging
-from typing import Optional, List, Dict, Any
-from datetime import datetime, timedelta
 
-from django.utils import timezone
+import logging
+from datetime import datetime, timedelta
+from typing import Any, Dict, List, Optional
+
 from django.db.models import F
+from django.utils import timezone
 
 logger = logging.getLogger(__name__)
 
@@ -37,9 +38,10 @@ def rebuild_search_index(index_id: int) -> None:
     Args:
         index_id: ID индекса для построения
     """
-    from src.apps.search.models import SearchIndex
-    from src.apps.documents.models import Document
     from django.contrib.postgres.search import SearchVector
+
+    from src.apps.documents.models import Document
+    from src.apps.search.models import SearchIndex
 
     try:
         # Получаем индекс
@@ -72,7 +74,7 @@ def rebuild_search_index(index_id: int) -> None:
 
     except Exception as e:
         logger.error(f"Ошибка построения индекса: {str(e)}")
-        if 'index' in locals():
+        if "index" in locals():
             index.mark_as_failed(str(e))
 
 
@@ -103,7 +105,7 @@ def process_document_upload(document_id: int) -> None:
             # Вычисляем статистику
             stats = TextExtractor.get_text_stats(extracted_text)
             document.metadata = document.metadata or {}
-            document.metadata['text_stats'] = stats
+            document.metadata["text_stats"] = stats
 
             document.save()
 
@@ -130,12 +132,7 @@ def cleanup_expired_cache() -> int:
 
 
 @task
-def send_email_notification(
-        user_id: int,
-        subject: str,
-        template: str,
-        context: Dict[str, Any]
-) -> bool:
+def send_email_notification(user_id: int, subject: str, template: str, context: Dict[str, Any]) -> bool:
     """
     Отправка email уведомления.
 
@@ -160,16 +157,16 @@ def send_email_notification(
             return False
 
         # Рендерим шаблон
-        html_content = render_to_string(f'emails/{template}.html', context)
+        html_content = render_to_string(f"emails/{template}.html", context)
 
         # Отправляем письмо
         send_mail(
             subject=subject,
-            message='',  # Текстовая версия
-            from_email='noreply@documentsearch.com',
+            message="",  # Текстовая версия
+            from_email="noreply@documentsearch.com",
             recipient_list=[user.email],
             html_message=html_content,
-            fail_silently=False
+            fail_silently=False,
         )
 
         logger.info(f"Email отправлен пользователю {user_id}")
@@ -190,32 +187,28 @@ def update_search_suggestions() -> None:
     # Получаем популярные запросы за последнюю неделю
     since = timezone.now() - timedelta(days=7)
 
-    popular_queries = SearchQuery.objects.filter(
-        created_at__gte=since,
-        results_count__gt=0  # Только успешные поиски
-    ).values('normalized_query').annotate(
-        frequency=F('results_count')
-    ).filter(frequency__gte=5).order_by('-frequency')[:100]
+    popular_queries = (
+        SearchQuery.objects.filter(created_at__gte=since, results_count__gt=0)  # Только успешные поиски
+        .values("normalized_query")
+        .annotate(frequency=F("results_count"))
+        .filter(frequency__gte=5)
+        .order_by("-frequency")[:100]
+    )
 
     # Обновляем или создаем подсказки
     for query_data in popular_queries:
-        term = query_data['normalized_query']
-        frequency = query_data['frequency']
+        term = query_data["normalized_query"]
+        frequency = query_data["frequency"]
 
         SearchSuggestion.objects.update_or_create(
-            normalized_term=term,
-            defaults={
-                'term': term,
-                'frequency': frequency,
-                'is_active': True
-            }
+            normalized_term=term, defaults={"term": term, "frequency": frequency, "is_active": True}
         )
 
     logger.info("Поисковые подсказки обновлены")
 
 
 @task
-def generate_search_analytics_report(period: str = 'week') -> Dict[str, Any]:
+def generate_search_analytics_report(period: str = "week") -> Dict[str, Any]:
     """
     Генерация отчета по поисковой аналитике.
 
@@ -225,14 +218,15 @@ def generate_search_analytics_report(period: str = 'week') -> Dict[str, Any]:
     Returns:
         Словарь с данными отчета
     """
+    from django.db.models import Avg, Count
+
     from src.apps.search.models import SearchQuery
-    from django.db.models import Count, Avg
 
     # Определяем временной диапазон
     now = timezone.now()
-    if period == 'day':
+    if period == "day":
         since = now - timedelta(days=1)
-    elif period == 'week':
+    elif period == "week":
         since = now - timedelta(weeks=1)
     else:
         since = now - timedelta(days=30)
@@ -241,22 +235,16 @@ def generate_search_analytics_report(period: str = 'week') -> Dict[str, Any]:
     queries = SearchQuery.objects.filter(created_at__gte=since)
 
     report = {
-        'period': period,
-        'generated_at': now,
-        'total_searches': queries.count(),
-        'unique_queries': queries.values('normalized_query').distinct().count(),
-        'avg_results': queries.aggregate(avg=Avg('results_count'))['avg'] or 0,
-        'avg_execution_time': queries.aggregate(avg=Avg('execution_time'))['avg'] or 0,
-        'top_queries': list(
-            queries.values('query_text').annotate(
-                count=Count('id')
-            ).order_by('-count')[:20]
+        "period": period,
+        "generated_at": now,
+        "total_searches": queries.count(),
+        "unique_queries": queries.values("normalized_query").distinct().count(),
+        "avg_results": queries.aggregate(avg=Avg("results_count"))["avg"] or 0,
+        "avg_execution_time": queries.aggregate(avg=Avg("execution_time"))["avg"] or 0,
+        "top_queries": list(queries.values("query_text").annotate(count=Count("id")).order_by("-count")[:20]),
+        "no_results_queries": list(
+            queries.filter(results_count=0).values("query_text").annotate(count=Count("id")).order_by("-count")[:10]
         ),
-        'no_results_queries': list(
-            queries.filter(results_count=0).values('query_text').annotate(
-                count=Count('id')
-            ).order_by('-count')[:10]
-        )
     }
 
     logger.info(f"Сгенерирован отчет по аналитике за период: {period}")
@@ -275,23 +263,18 @@ def check_document_duplicates(document_id: int) -> Optional[int]:
     Returns:
         ID дубликата если найден, иначе None
     """
-    from src.apps.documents.models import Document
     import hashlib
+
+    from src.apps.documents.models import Document
 
     try:
         document = Document.objects.get(id=document_id)
 
         # Вычисляем хеш содержимого
-        content_hash = hashlib.sha256(
-            document.content.encode('utf-8')
-        ).hexdigest()
+        content_hash = hashlib.sha256(document.content.encode("utf-8")).hexdigest()
 
         # Ищем документы с таким же хешом
-        duplicate = Document.objects.exclude(
-            id=document_id
-        ).filter(
-            file_hash=content_hash
-        ).first()
+        duplicate = Document.objects.exclude(id=document_id).filter(file_hash=content_hash).first()
 
         if duplicate:
             logger.warning(f"Найден дубликат документа {document_id}: {duplicate.id}")
@@ -299,7 +282,7 @@ def check_document_duplicates(document_id: int) -> Optional[int]:
 
         # Обновляем хеш документа
         document.file_hash = content_hash
-        document.save(update_fields=['file_hash'])
+        document.save(update_fields=["file_hash"])
 
     except Exception as e:
         logger.error(f"Ошибка проверки дубликатов: {str(e)}")
@@ -319,11 +302,11 @@ def optimize_database_indexes() -> None:
     with connection.cursor() as cursor:
         # Анализируем таблицы
         tables = [
-            'documents_document',
-            'documents_documentcategory',
-            'documents_documenttag',
-            'search_searchquery',
-            'search_searchcache'
+            "documents_document",
+            "documents_documentcategory",
+            "documents_documenttag",
+            "search_searchquery",
+            "search_searchcache",
         ]
 
         for table in tables:
@@ -344,23 +327,24 @@ def backup_search_statistics() -> str:
         Путь к файлу резервной копии
     """
     import json
+
     from django.conf import settings
 
     # Собираем данные для резервного копирования
     backup_data = {
-        'created_at': timezone.now().isoformat(),
-        'search_queries': [],
-        'search_suggestions': [],
-        'popular_documents': []
+        "created_at": timezone.now().isoformat(),
+        "search_queries": [],
+        "search_suggestions": [],
+        "popular_documents": [],
     }
 
     # Здесь был бы код сбора данных
 
     # Сохраняем в файл
-    backup_path = settings.BASE_DIR / 'backups' / f'search_stats_{timezone.now().strftime("%Y%m%d_%H%M%S")}.json'
+    backup_path = settings.BASE_DIR / "backups" / f'search_stats_{timezone.now().strftime("%Y%m%d_%H%M%S")}.json'
     backup_path.parent.mkdir(exist_ok=True)
 
-    with open(backup_path, 'w') as f:
+    with open(backup_path, "w") as f:
         json.dump(backup_data, f, indent=2, ensure_ascii=False)
 
     logger.info(f"Создана резервная копия статистики: {backup_path}")

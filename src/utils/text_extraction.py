@@ -3,17 +3,18 @@
 
 Поддерживает PDF, DOCX, TXT, HTML и другие форматы.
 """
+
+import mimetypes
 import os
 import re
-import mimetypes
-from typing import Optional, Dict, Any
 from io import BytesIO
+from typing import Any, Dict, Optional
 
-import PyPDF2
-import docx
-from bs4 import BeautifulSoup
-import markdown
 import chardet
+import docx
+import markdown
+import PyPDF2
+from bs4 import BeautifulSoup
 
 
 class TextExtractor:
@@ -29,13 +30,13 @@ class TextExtractor:
 
     # Поддерживаемые типы файлов
     SUPPORTED_TYPES = {
-        'application/pdf': 'extract_pdf',
-        'application/vnd.openxmlformats-officedocument.wordprocessingml.document': 'extract_docx',
-        'application/msword': 'extract_doc',
-        'text/plain': 'extract_text',
-        'text/html': 'extract_html',
-        'text/markdown': 'extract_markdown',
-        'application/rtf': 'extract_rtf',
+        "application/pdf": "extract_pdf",
+        "application/vnd.openxmlformats-officedocument.wordprocessingml.document": "extract_docx",
+        "application/msword": "extract_doc",
+        "text/plain": "extract_text",
+        "text/html": "extract_html",
+        "text/markdown": "extract_markdown",
+        "application/rtf": "extract_rtf",
     }
 
     def extract(self, file_obj) -> str:
@@ -95,16 +96,16 @@ class TextExtractor:
         file_obj.seek(0)
 
         # Проверяем сигнатуры файлов
-        if header.startswith(b'%PDF'):
-            return 'application/pdf'
-        elif header.startswith(b'PK\x03\x04'):
+        if header.startswith(b"%PDF"):
+            return "application/pdf"
+        elif header.startswith(b"PK\x03\x04"):
             # Это ZIP архив, может быть DOCX
-            return 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
-        elif header.startswith(b'<!DOCTYPE html') or header.startswith(b'<html'):
-            return 'text/html'
+            return "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+        elif header.startswith(b"<!DOCTYPE html") or header.startswith(b"<html"):
+            return "text/html"
 
         # По умолчанию считаем текстовым файлом
-        return 'text/plain'
+        return "text/plain"
 
     def extract_pdf(self, file_obj) -> str:
         """Извлекает текст из PDF файла."""
@@ -120,7 +121,7 @@ class TextExtractor:
             if text:
                 text_parts.append(text)
 
-        return '\n\n'.join(text_parts)
+        return "\n\n".join(text_parts)
 
     def extract_docx(self, file_obj) -> str:
         """Извлекает текст из DOCX файла."""
@@ -142,9 +143,9 @@ class TextExtractor:
                     if cell.text.strip():
                         row_text.append(cell.text)
                 if row_text:
-                    text_parts.append(' | '.join(row_text))
+                    text_parts.append(" | ".join(row_text))
 
-        return '\n\n'.join(text_parts)
+        return "\n\n".join(text_parts)
 
     def extract_doc(self, file_obj) -> str:
         """
@@ -165,13 +166,13 @@ class TextExtractor:
 
         # Пытаемся определить кодировку
         detected = chardet.detect(raw_data)
-        encoding = detected['encoding'] or 'utf-8'
+        encoding = detected["encoding"] or "utf-8"
 
         try:
             text = raw_data.decode(encoding)
         except UnicodeDecodeError:
             # Fallback на UTF-8 с игнорированием ошибок
-            text = raw_data.decode('utf-8', errors='ignore')
+            text = raw_data.decode("utf-8", errors="ignore")
 
         return text
 
@@ -182,11 +183,11 @@ class TextExtractor:
         # Определяем кодировку
         if isinstance(html_content, bytes):
             detected = chardet.detect(html_content)
-            encoding = detected['encoding'] or 'utf-8'
-            html_content = html_content.decode(encoding, errors='ignore')
+            encoding = detected["encoding"] or "utf-8"
+            html_content = html_content.decode(encoding, errors="ignore")
 
         # Парсим HTML
-        soup = BeautifulSoup(html_content, 'html.parser')
+        soup = BeautifulSoup(html_content, "html.parser")
 
         # Удаляем скрипты и стили
         for script in soup(["script", "style"]):
@@ -198,7 +199,7 @@ class TextExtractor:
         # Очищаем лишние пробелы
         lines = (line.strip() for line in text.splitlines())
         chunks = (phrase.strip() for line in lines for phrase in line.split("  "))
-        text = '\n'.join(chunk for chunk in chunks if chunk)
+        text = "\n".join(chunk for chunk in chunks if chunk)
 
         return text
 
@@ -208,13 +209,13 @@ class TextExtractor:
         md_content = file_obj.read()
 
         if isinstance(md_content, bytes):
-            md_content = md_content.decode('utf-8', errors='ignore')
+            md_content = md_content.decode("utf-8", errors="ignore")
 
         # Конвертируем в HTML
         html = markdown.markdown(md_content)
 
         # Извлекаем текст из HTML
-        soup = BeautifulSoup(html, 'html.parser')
+        soup = BeautifulSoup(html, "html.parser")
         text = soup.get_text()
 
         return text
@@ -228,12 +229,12 @@ class TextExtractor:
         rtf_content = file_obj.read()
 
         if isinstance(rtf_content, bytes):
-            rtf_content = rtf_content.decode('utf-8', errors='ignore')
+            rtf_content = rtf_content.decode("utf-8", errors="ignore")
 
         # Простое извлечение текста из RTF
         # Удаляем RTF команды
-        text = re.sub(r'\\[a-z]+\d*\s?', '', rtf_content)
-        text = re.sub(r'[{}]', '', text)
+        text = re.sub(r"\\[a-z]+\d*\s?", "", rtf_content)
+        text = re.sub(r"[{}]", "", text)
 
         return text
 
@@ -244,20 +245,20 @@ class TextExtractor:
         Удаляет лишние пробелы, специальные символы и форматирование.
         """
         # Заменяем множественные пробелы на одинарные
-        text = re.sub(r'\s+', ' ', text)
+        text = re.sub(r"\s+", " ", text)
 
         # Заменяем множественные переносы строк на двойные
-        text = re.sub(r'\n{3,}', '\n\n', text)
+        text = re.sub(r"\n{3,}", "\n\n", text)
 
         # Удаляем пробелы в начале и конце
         text = text.strip()
 
         # Удаляем невидимые символы Unicode
-        text = ''.join(char for char in text if char.isprintable() or char in '\n\t')
+        text = "".join(char for char in text if char.isprintable() or char in "\n\t")
 
         # Нормализуем кавычки
         text = text.replace('"', '"').replace('"', '"')
-        text = text.replace(''', "'").replace(''', "'")
+        text = text.replace(""", "'").replace(""", "'")
 
         return text
 
@@ -270,28 +271,28 @@ class TextExtractor:
             Словарь со статистикой (количество слов, символов и т.д.)
         """
         # Очищаем текст для подсчета
-        clean_text = re.sub(r'\s+', ' ', text).strip()
+        clean_text = re.sub(r"\s+", " ", text).strip()
 
         # Считаем статистику
         stats = {
-            'char_count': len(text),
-            'char_count_no_spaces': len(text.replace(' ', '').replace('\n', '').replace('\t', '')),
-            'word_count': len(clean_text.split()),
-            'line_count': text.count('\n') + 1 if text else 0,
-            'paragraph_count': len(re.split(r'\n\s*\n', text)),
-            'avg_word_length': 0,
-            'language': 'unknown'
+            "char_count": len(text),
+            "char_count_no_spaces": len(text.replace(" ", "").replace("\n", "").replace("\t", "")),
+            "word_count": len(clean_text.split()),
+            "line_count": text.count("\n") + 1 if text else 0,
+            "paragraph_count": len(re.split(r"\n\s*\n", text)),
+            "avg_word_length": 0,
+            "language": "unknown",
         }
 
         # Средняя длина слова
         words = clean_text.split()
         if words:
-            stats['avg_word_length'] = sum(len(word) for word in words) / len(words)
+            stats["avg_word_length"] = sum(len(word) for word in words) / len(words)
 
         # Простое определение языка
-        if re.search(r'[а-яА-Я]', text):
-            stats['language'] = 'russian'
-        elif re.search(r'[a-zA-Z]', text):
-            stats['language'] = 'english'
+        if re.search(r"[а-яА-Я]", text):
+            stats["language"] = "russian"
+        elif re.search(r"[a-zA-Z]", text):
+            stats["language"] = "english"
 
         return stats

@@ -3,6 +3,7 @@
 
 Определяют права доступа к документам и связанным объектам.
 """
+
 from rest_framework import permissions
 
 
@@ -20,11 +21,11 @@ class IsOwnerOrReadOnly(permissions.BasePermission):
 
         # Разрешаем запись только владельцу
         # Проверяем разные атрибуты в зависимости от модели
-        if hasattr(obj, 'author'):
+        if hasattr(obj, "author"):
             return obj.author == request.user
-        elif hasattr(obj, 'user'):
+        elif hasattr(obj, "user"):
             return obj.user == request.user
-        elif hasattr(obj, 'created_by'):
+        elif hasattr(obj, "created_by"):
             return obj.created_by == request.user
 
         return False
@@ -47,17 +48,17 @@ class IsPublishedOrOwner(permissions.BasePermission):
         # Для методов чтения
         if request.method in permissions.SAFE_METHODS:
             # Опубликованные документы доступны всем
-            if hasattr(obj, 'status') and obj.status == 'published':
+            if hasattr(obj, "status") and obj.status == "published":
                 return True
 
             # Неопубликованные доступны только владельцам
-            if hasattr(obj, 'author'):
+            if hasattr(obj, "author"):
                 return obj.author == request.user
 
             return False
 
         # Для методов записи - только владельцы
-        if hasattr(obj, 'author'):
+        if hasattr(obj, "author"):
             return obj.author == request.user
 
         return False
@@ -70,7 +71,7 @@ class IsOwnerOrAdmin(permissions.BasePermission):
 
     def has_permission(self, request, view):
         # Аутентифицированные пользователи могут создавать
-        if request.method == 'POST':
+        if request.method == "POST":
             return request.user.is_authenticated
 
         return True
@@ -81,9 +82,9 @@ class IsOwnerOrAdmin(permissions.BasePermission):
             return True
 
         # Владельцы имеют полный доступ к своим объектам
-        if hasattr(obj, 'author'):
+        if hasattr(obj, "author"):
             return obj.author == request.user
-        elif hasattr(obj, 'user'):
+        elif hasattr(obj, "user"):
             return obj.user == request.user
 
         return False
@@ -109,9 +110,8 @@ class CanCreateDocument(permissions.BasePermission):
         # например, ограничить обычных пользователей
         if not request.user.is_staff:
             from src.apps.documents.models import Document
-            user_documents_count = Document.objects.filter(
-                author=request.user
-            ).count()
+
+            user_documents_count = Document.objects.filter(author=request.user).count()
 
             # Ограничение: 100 документов для обычных пользователей
             if user_documents_count >= 100:

@@ -3,6 +3,7 @@
 
 Определяют права доступа к профилям и настройкам пользователей.
 """
+
 from rest_framework import permissions
 
 
@@ -17,7 +18,7 @@ class IsOwnerOrReadOnly(permissions.BasePermission):
 
     def has_object_permission(self, request, view, obj):
         # Для профилей проверяем публичность
-        if hasattr(obj, 'is_public') and hasattr(obj, 'user'):
+        if hasattr(obj, "is_public") and hasattr(obj, "user"):
             # Владелец имеет полный доступ
             if obj.user == request.user:
                 return True
@@ -29,7 +30,7 @@ class IsOwnerOrReadOnly(permissions.BasePermission):
             return False
 
         # Для других объектов с пользователем
-        if hasattr(obj, 'user'):
+        if hasattr(obj, "user"):
             # Чтение разрешено всем аутентифицированным
             if request.method in permissions.SAFE_METHODS:
                 return request.user.is_authenticated
@@ -54,9 +55,9 @@ class IsSelfOrAdmin(permissions.BasePermission):
             return True
 
         # Проверяем, что это сам пользователь
-        if hasattr(obj, 'id'):  # Для модели User
+        if hasattr(obj, "id"):  # Для модели User
             return obj.id == request.user.id
-        elif hasattr(obj, 'user'):  # Для связанных моделей
+        elif hasattr(obj, "user"):  # Для связанных моделей
             return obj.user.id == request.user.id
 
         return False
@@ -137,7 +138,7 @@ class IsTwoFactorEnabled(permissions.BasePermission):
             return False
 
         # Проверяем включена ли 2FA
-        if hasattr(request.user, 'profile'):
+        if hasattr(request.user, "profile"):
             return request.user.profile.two_factor_enabled
 
         return False
