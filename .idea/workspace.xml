@@ -4,15 +4,9 @@
     <option name="autoReloadType" value="SELECTIVE" />
   </component>
   <component name="ChangeListManager">
-    <list default="true" id="add4d2aa-08af-4594-81fd-1fefbd84e055" name="Changes" comment="">
-      <change afterPath="$PROJECT_DIR$/.idea/document_search_engine.iml" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/.idea/inspectionProfiles/Project_Default.xml" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/.idea/inspectionProfiles/profiles_settings.xml" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/.idea/misc.xml" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/.idea/modules.xml" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/.idea/vcs.xml" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/pyproject.toml" afterDir="false" />
+    <list default="true" id="add4d2aa-08af-4594-81fd-1fefbd84e055" name="Changes" comment="create setup">
+      <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/pyproject.toml" beforeDir="false" afterPath="$PROJECT_DIR$/pyproject.toml" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -20,8 +14,25 @@
     <option name="LAST_RESOLUTION" value="IGNORE" />
   </component>
   <component name="Git.Settings">
+    <option name="RECENT_BRANCH_BY_REPOSITORY">
+      <map>
+        <entry key="$PROJECT_DIR$" value="dev" />
+      </map>
+    </option>
     <option name="RECENT_GIT_ROOT_PATH" value="$PROJECT_DIR$" />
   </component>
+  <component name="GitHubPullRequestSearchHistory"><![CDATA[{
+  "lastFilter": {
+    "state": "OPEN",
+    "assignee": "ch3rk4"
+  }
+}]]></component>
+  <component name="GithubPullRequestsUISettings"><![CDATA[{
+  "selectedUrlAndAccountId": {
+    "url": "https://github.com/ch3rk4/document_search_engine.git",
+    "accountId": "6f96d88e-1535-4788-810a-49b80da077ca"
+  }
+}]]></component>
   <component name="ProjectColorInfo"><![CDATA[{
   "associatedIndex": 3
 }]]></component>
@@ -34,7 +45,7 @@
   <component name="PropertiesComponent"><![CDATA[{
   "keyToString": {
     "RunOnceActivity.ShowReadmeOnStart": "true",
-    "git-widget-placeholder": "main"
+    "git-widget-placeholder": "day__1"
   }
 }]]></component>
   <component name="SharedIndexes">
@@ -53,6 +64,55 @@
       <option name="presentableId" value="Default" />
       <updated>1754324411454</updated>
     </task>
+    <task id="LOCAL-00001" summary="new prod">
+      <option name="closed" value="true" />
+      <created>1754325335766</created>
+      <option name="number" value="00001" />
+      <option name="presentableId" value="LOCAL-00001" />
+      <option name="project" value="LOCAL" />
+      <updated>1754325335766</updated>
+    </task>
+    <task id="LOCAL-00002" summary="create gitignore">
+      <option name="closed" value="true" />
+      <created>1754325832178</created>
+      <option name="number" value="00002" />
+      <option name="presentableId" value="LOCAL-00002" />
+      <option name="project" value="LOCAL" />
+      <updated>1754325832178</updated>
+    </task>
+    <task id="LOCAL-00003" summary="create and install requirements">
+      <option name="closed" value="true" />
+      <created>1754327214953</created>
+      <option name="number" value="00003" />
+      <option name="presentableId" value="LOCAL-00003" />
+      <option name="project" value="LOCAL" />
+      <updated>1754327214954</updated>
+    </task>
+    <task id="LOCAL-00004" summary="create structure">
+      <option name="closed" value="true" />
+      <created>1754328000827</created>
+      <option name="number" value="00004" />
+      <option name="presentableId" value="LOCAL-00004" />
+      <option name="project" value="LOCAL" />
+      <updated>1754328000827</updated>
+    </task>
+    <task id="LOCAL-00005" summary="create setup">
+      <option name="closed" value="true" />
+      <created>1754328087855</created>
+      <option name="number" value="00005" />
+      <option name="presentableId" value="LOCAL-00005" />
+      <option name="project" value="LOCAL" />
+      <updated>1754328087855</updated>
+    </task>
+    <option name="localTasksCounter" value="6" />
     <servers />
+  </component>
+  <component name="VcsManagerConfiguration">
+    <MESSAGE value="new prod" />
+    <MESSAGE value="create gitignore" />
+    <MESSAGE value="create and install requirements" />
+    <MESSAGE value="create structure" />
+    <MESSAGE value="create setup" />
+    <option name="LAST_COMMIT_MESSAGE" value="create setup" />
   </component>
 </project>
