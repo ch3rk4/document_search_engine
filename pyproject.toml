@@ -12,6 +12,11 @@ drf-spectacular = "^0.28.0"
 djangorestframework-simplejwt = "^5.5.1"
 cryptography = "^45.0.5"
 nltk = "^3.9.1"
+django-filter = "^25.1"
+django-perms = "^2.1.0"
+utils = "^1.0.2"
+docx = "^0.2.4"
+markdown = "^3.8.2"
 
 
 [build-system]
