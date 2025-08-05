@@ -1,0 +1,41 @@
+# Облегченный Dockerfile для разработки
+FROM python:3.11-slim
+
+# Устанавливаем переменные окружения
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PIP_NO_CACHE_DIR=1 \
+    PIP_DISABLE_PIP_VERSION_CHECK=1
+
+# Устанавливаем системные зависимости
+RUN apt-get update && apt-get install -y \
+    build-essential \
+    libpq-dev \
+    git \
+    curl \
+    netcat-traditional \
+    && rm -rf /var/lib/apt/lists/*
+
+# Создаем рабочую директорию
+WORKDIR /app
+
+# Копируем файлы зависимостей
+COPY requirements.txt requirements-dev.txt /app/
+
+# Устанавливаем зависимости
+RUN pip install --upgrade pip && \
+    pip install -r requirements.txt && \
+    pip install -r requirements-dev.txt
+
+# Устанавливаем дополнительные инструменты для разработки
+RUN pip install ipdb pdbpp
+
+# Создаем пользователя для разработки
+RUN useradd -m -u 1000 developer && chown -R developer:developer /app
+USER developer
+
+# Открываем порты
+EXPOSE 8000 8888
+
+# Запускаем сервер разработки
+CMD ["python", "src/manage.py", "runserver", "0.0.0.0:8000"]

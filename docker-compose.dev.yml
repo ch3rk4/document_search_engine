@@ -1,0 +1,73 @@
+version: '3.8'
+
+# Переопределения для разработки
+services:
+  # Основное приложение в режиме разработки
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile.dev
+    command: python src/manage.py runserver 0.0.0.0:8000
+    volumes:
+      - ./src:/app/src
+      - ./media:/app/media
+      - ./staticfiles:/app/staticfiles
+      - ./logs:/app/logs
+      - ./tests:/app/tests
+    environment:
+      - DEBUG=True
+      - DJANGO_SETTINGS_MODULE=config.settings
+      - PYTHONPATH=/app/src
+      - PYTHONDONTWRITEBYTECODE=1
+      - PYTHONUNBUFFERED=1
+    stdin_open: true
+    tty: true
+
+  # Celery worker с автоперезагрузкой
+  celery:
+    command: watchmedo auto-restart --directory=./src --pattern=*.py --recursive -- celery -A config worker -l info
+    volumes:
+      - ./src:/app/src
+      - ./media:/app/media
+      - ./logs:/app/logs
+      - ./tests:/app/tests
+    environment:
+      - DEBUG=True
+
+  # Отключаем nginx в dev режиме
+  nginx:
+    profiles:
+      - production
+
+  # Включаем дополнительные инструменты разработки
+  # Mailhog для перехвата email
+  mailhog:
+    image: mailhog/mailhog:latest
+    container_name: document_search_mailhog
+    ports:
+      - "1025:1025"  # SMTP порт
+      - "8025:8025"  # Web UI
+    networks:
+      - document_search_net
+
+  # Flower для мониторинга Celery
+  flower:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: document_search_flower
+    command: celery -A config flower --port=5555
+    ports:
+      - "5555:5555"
+    env_file:
+      - .env
+    environment:
+      - DATABASE_URL=postgresql://postgres:postgres@db:5432/document_search_db
+      - REDIS_URL=redis://redis:6379/0
+      - DJANGO_SETTINGS_MODULE=config.settings
+      - PYTHONPATH=/app/src
+    depends_on:
+      - redis
+      - celery
+    networks:
+      - document_search_net
