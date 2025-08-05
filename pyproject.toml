@@ -10,6 +10,8 @@ python = "^3.13"
 django = "^5.2.4"
 drf-spectacular = "^0.28.0"
 djangorestframework-simplejwt = "^5.5.1"
+cryptography = "^45.0.5"
+nltk = "^3.9.1"
 
 
 [build-system]
